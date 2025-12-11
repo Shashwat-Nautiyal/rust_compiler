@@ -2,7 +2,7 @@ mod ast;
 
 
 fn main() {
-    let input = "798+";
+    let input = "798 + (34 + 89) -90";
 
     let mut lexer = ast::lexer::Lexer::new(input);
     let mut tokens = Vec::new();

@@ -11,6 +11,7 @@ pub enum TokenKind{
     Asterisk,
     EOF,
     Bad,  // for a lexeme that matches nothing
+    Whitespace,
 
 }
 #[derive(Debug)]
@@ -89,6 +90,23 @@ impl<'a> Lexer<'a> {
         c.is_digit(10)
     }
 
+    pub fn is_whitespace(c: &char) -> bool {
+        return *c == ' ';
+    }
+
+    pub fn consume_parenthesis(&mut self)-> TokenKind{
+        let c = self.consume().unwrap();
+        match c {
+            '+' => TokenKind::Plus,
+            '-' => TokenKind::Minus,
+            '*' => TokenKind::Asterisk,
+            '/' => TokenKind::Slash,
+            '(' => TokenKind::LeftParem,
+            ')' => TokenKind::RightParem,
+            _   => TokenKind::Bad
+        }
+    }
+
     pub fn next_token(&mut self) -> Option<Token> {
         if self.current_pos > self.input.len() {
             return None;
@@ -111,10 +129,17 @@ impl<'a> Lexer<'a> {
             
 
             if Self::is_number_start(&c) {
+
                 let number = self.consume_number();
                 kind = TokenKind::Number(number);
-            }else{
+
+            }else if Self::is_whitespace(&c){
                 self.consume();
+                kind = TokenKind::Whitespace;
+
+            }else{
+                kind = self.consume_parenthesis();
+                
             }
 
             let end = self.current_pos;
