@@ -1,24 +1,58 @@
 #[derive(Debug)]
 pub enum TokenKind{
-    Identifier,
+    // Literals
     Number(i64),
-    LeftParem,
-    RightParem,
+    // Operators
     Plus,
     Minus,
-    Mult,
-    Slash,
     Asterisk,
-    EOF,
-    Bad,  // for a lexeme that matches nothing
+    Slash,
+    Equals,
+    Ampersand,
+    Pipe,
+    Caret,
+    DoubleAsterisk,
+    Percent,
+    Tilde,
+    GreaterThan,
+    LessThan,
+    GreaterThanEquals,
+    LessThanEquals,
+    EqualsEquals,
+    BangEquals,
+    // Keywords
+    Let,
+    If,
+    Else,
+    True,
+    False,
+    While,
+    Func,
+    Return,
+    For,
+    // Separators
+    LeftParen,
+    RightParen,
+    OpenBrace,
+    CloseBrace,
+    Comma,
+    Colon,
+    SemiColon,
+    Arrow,
+    // Other
+    Bad,
     Whitespace,
+    Identifier,
+    //for a lexeme that matches nothing
+    Eof,
+    
 
 }
 #[derive(Debug)]
-struct TextSpan {
-    start: usize ,
-    end: usize,
-    literal: String,
+pub struct TextSpan {
+    pub (crate) start: usize ,
+    pub (crate) end: usize,
+    pub (crate) literal: String,
 }
 
 impl TextSpan {
@@ -34,8 +68,8 @@ impl TextSpan {
 
 #[derive(Debug)]
 pub struct Token {
-    kind: TokenKind,
-    span: TextSpan
+    pub (crate) kind: TokenKind,
+    pub (crate) span: TextSpan
 }
 
 impl Token {
@@ -86,25 +120,94 @@ impl<'a> Lexer<'a> {
         number
     }
 
+    pub fn consume_identifier(&mut self) -> String{
+        let mut identifier = "".to_string();
+        while let Some(ch) = self.current_char() {
+            if Self::is_identifier_start(&ch) {
+                identifier.push(ch);
+                self.consume();
+            }else{
+                break;
+            }
+        }
+        identifier
+       
+    }
+
+    pub fn consume_operator(&mut self)-> TokenKind{
+        let c = self.consume().unwrap();
+        match c {
+            '+' => TokenKind::Plus,
+            '-' => self.lex_potential_double_char_operator('>', TokenKind::Minus, TokenKind::Arrow),
+            '*' => self.lex_potential_double_char_operator(
+                '*',
+                TokenKind::Asterisk,
+                TokenKind::DoubleAsterisk,
+            ),
+            '%' => TokenKind::Percent,
+            '/' => TokenKind::Slash,
+            '(' => TokenKind::LeftParen,
+            ')' => TokenKind::RightParen,
+            '=' => self.lex_potential_double_char_operator(
+                '=',
+                TokenKind::Equals,
+                TokenKind::EqualsEquals,
+            ),
+            '&' => TokenKind::Ampersand,
+            '|' => TokenKind::Pipe,
+            '^' => TokenKind::Caret,
+            '~' => TokenKind::Tilde,
+            '>' => self.lex_potential_double_char_operator(
+                '=',
+                TokenKind::GreaterThan,
+                TokenKind::GreaterThanEquals,
+            ),
+            '<' => self.lex_potential_double_char_operator(
+                '=',
+                TokenKind::LessThan,
+                TokenKind::LessThanEquals,
+            ),
+            '!' => {
+                self.lex_potential_double_char_operator('=', TokenKind::Bad, TokenKind::BangEquals)
+            }
+            '{' => TokenKind::OpenBrace,
+            '}' => TokenKind::CloseBrace,
+            ',' => TokenKind::Comma,
+            ':' => TokenKind::Colon,
+            ';' => TokenKind::SemiColon,
+
+            _ => TokenKind::Bad,
+        }
+    }
+
+    pub fn lex_potential_double_char_operator(
+        &mut self, 
+        expected: char, 
+        char1_kind: TokenKind, 
+        char2_kind: TokenKind
+    ) -> TokenKind{
+        if let Some(next) = self.current_char(){
+            if next == expected {
+                self.consume();
+                char2_kind
+            }else{
+                char1_kind
+            }
+        }else{
+            char1_kind
+        }
+    }
+
     pub fn is_number_start(c: &char) -> bool {
         c.is_digit(10)
     }
 
-    pub fn is_whitespace(c: &char) -> bool {
-        return *c == ' ';
+    pub fn is_identifier_start(c: &char)->bool {
+        c.is_alphabetic() || c == &'_'
     }
 
-    pub fn consume_parenthesis(&mut self)-> TokenKind{
-        let c = self.consume().unwrap();
-        match c {
-            '+' => TokenKind::Plus,
-            '-' => TokenKind::Minus,
-            '*' => TokenKind::Asterisk,
-            '/' => TokenKind::Slash,
-            '(' => TokenKind::LeftParem,
-            ')' => TokenKind::RightParem,
-            _   => TokenKind::Bad
-        }
+    pub fn is_whitespace(c: &char) -> bool {
+        return *c == ' ';
     }
 
     pub fn next_token(&mut self) -> Option<Token> {
@@ -117,7 +220,7 @@ impl<'a> Lexer<'a> {
             self.current_pos += 1;
             return Some(
                 Token::new(
-                    TokenKind::EOF, 
+                    TokenKind::Eof, 
                     TextSpan {start: 0, end: 0, literal: (eof_char.to_string()) }
                 ));
         }
@@ -137,8 +240,23 @@ impl<'a> Lexer<'a> {
                 self.consume();
                 kind = TokenKind::Whitespace;
 
-            }else{
-                kind = self.consume_parenthesis();
+            }else if Self::is_identifier_start(&c){
+                let identifier = self.consume_identifier();
+                kind = match identifier.as_str() {
+                    "let" => TokenKind::Let,
+                    "for" => TokenKind::For,
+                    "if" => TokenKind::If,
+                    "else" => TokenKind::Else,
+                    "true" => TokenKind::True,
+                    "false" => TokenKind::False,
+                    "while" => TokenKind::While,
+                    "func" => TokenKind::Func,
+                    "return" => TokenKind::Return,
+                    _ => TokenKind::Identifier,
+                }
+            }
+            else{
+                kind = self.consume_operator();
                 
             }
 
