@@ -1,4 +1,4 @@
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum TokenKind{
     // Literals
     Number(i64),
@@ -48,7 +48,7 @@ pub enum TokenKind{
     
 
 }
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct TextSpan {
     pub (crate) start: usize ,
     pub (crate) end: usize,
@@ -66,7 +66,7 @@ impl TextSpan {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct Token {
     pub (crate) kind: TokenKind,
     pub (crate) span: TextSpan
