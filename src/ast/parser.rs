@@ -39,6 +39,10 @@ impl Parser {
         }
     }
 
+    fn parse_binary_expression(&mut self) -> Option<ASTExpression> {
+
+    }
+
     fn parse_statement(&mut self) -> Option<ASTStatement>{
         let token = self.current()?;
         if token.kind == TokenKind::Eof {

@@ -114,8 +114,22 @@ impl ASTExpression {
         Self { kind: ASTExpressionKind::Number(ASTNumberExpression { number: num }) }
     }
 }
+
+pub struct ASTBinaryExpression{
+    left: Box<ASTExpression>,
+    operator: ASTBinaryOperator,
+    right: Box<ASTExpression>,
+}
 pub enum ASTExpressionKind {
     Number(ASTNumberExpression),
+    Binary(ASTBinaryExpression).
+}
+
+pub enum ASTBinaryOperator{
+    Plus,
+    Minus,
+    Multiply,
+    Divide,
 }
 
 pub struct ASTNumberExpression{
