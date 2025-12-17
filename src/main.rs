@@ -6,7 +6,7 @@ mod ast;
 
 
 fn main() {
-    let input = "7";
+    let input = "7+5*9";
 
     let mut lexer = ast::lexer::Lexer::new(input);
     let mut tokens = Vec::new();
@@ -18,7 +18,7 @@ fn main() {
     println!("{:?}", tokens);
 
     let mut ast = Ast::new();
-    let mut parser = Parser::from_tokens(tokens);
+    let mut parser = Parser::new(tokens);
 
     while let Some(stmt) = parser.next_statement(){
         ast.add_statement(stmt);

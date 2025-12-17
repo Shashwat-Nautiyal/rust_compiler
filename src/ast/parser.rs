@@ -1,4 +1,4 @@
-use crate::ast::{ASTExpression, ASTStatement};
+use crate::ast::{ASTBinaryOperator, ASTBinaryOperatorKind, ASTExpression, ASTStatement};
 use crate::ast::lexer::{Lexer, Token, TokenKind};
 
 pub struct Parser {
@@ -8,12 +8,13 @@ pub struct Parser {
 
 impl Parser {
 
-    pub fn new()->Self {
-        Self{tokens: Vec::new(), current: 0}
-    }
-
-    pub fn from_tokens(tokens: Vec<Token>)-> Self{
-        Self {tokens, current: 0}
+    pub fn new(tokens: Vec<Token>)->Self {
+        Self{
+            tokens: tokens.iter().filter(|token|{
+                token.kind != TokenKind::Whitespace
+            }).map(|token| token.clone()).collect(), 
+            current: 0
+        }
     }
 
     pub fn from_input(input: &str) -> Self {
@@ -24,10 +25,10 @@ impl Parser {
             tokens.push(token);
         }
 
-        Self{tokens, current: 0}
+        Self::new(tokens)
     }
 
-    fn parse_expression(&mut self) -> Option<ASTExpression>{
+    fn parse_primary_expression(&mut self) -> Option<ASTExpression>{
         let token = self.consume()?;
         return match token.kind {
             TokenKind::Number(number) => {
@@ -39,7 +40,49 @@ impl Parser {
         }
     }
 
-    fn parse_binary_expression(&mut self) -> Option<ASTExpression> {
+    fn parse_expression(&mut self) -> Option<ASTExpression>{
+        return self.parse_binary_expression(0);
+    }
+
+    fn parse_binary_expression(&mut self, precedence: u8) -> Option<ASTExpression> {
+        let mut left = self.parse_primary_expression()?;
+
+        while let Some(operator) = self.parse_binary_operator() {
+            let operator_precedence = operator.precedence();
+            if operator_precedence < precedence {
+                break;
+            }
+            let right = self.parse_binary_expression(operator_precedence+1)?;
+
+            left = ASTExpression::binary(operator, left, right);
+        }
+
+        return Some(left);
+
+    }
+
+    fn parse_binary_operator(&mut self) -> Option<ASTBinaryOperator> {
+        let token = self.consume()?;
+        let kind = match token.kind {
+            TokenKind::Plus =>{
+                Some(ASTBinaryOperatorKind::Plus)
+            },
+            TokenKind::Minus =>{
+                Some(ASTBinaryOperatorKind::Minus)
+            },
+            TokenKind::Asterisk =>{
+                Some(ASTBinaryOperatorKind::Asterisk)
+            },
+            TokenKind::Slash =>{
+                Some(ASTBinaryOperatorKind::Slash)
+            },
+            _ => {
+                None
+            }
+
+        };
+
+        return kind.map(|kind| ASTBinaryOperator::new(kind, token.clone()) );
 
     }
 
