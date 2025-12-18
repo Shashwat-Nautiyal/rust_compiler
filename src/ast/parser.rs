@@ -34,6 +34,15 @@ impl Parser {
             TokenKind::Number(number) => {
                 Some(ASTExpression::number(number))
             },
+            TokenKind::LeftParen =>{
+                let expr = self.parse_expression()?;
+                if self.consume()?.kind != TokenKind::RightParen {
+                    panic!("No closing parethesis for the expression")
+                }
+
+                Some(ASTExpression::parenthesized(expr))
+
+            }
             _ => {
                 None
             }
@@ -47,11 +56,17 @@ impl Parser {
     fn parse_binary_expression(&mut self, precedence: u8) -> Option<ASTExpression> {
         let mut left = self.parse_primary_expression()?;
 
+        // this loop doesn't work when we no longer have a binary operator like '(', ')', etc.
+        // therefore, no need for eof rather just end of binary operator
         while let Some(operator) = self.parse_binary_operator() {
+            self.consume();
             let operator_precedence = operator.precedence();
+
+            // need to first evaluate the higher precedence
             if operator_precedence < precedence {
                 break;
             }
+            
             let right = self.parse_binary_expression(operator_precedence+1)?;
 
             left = ASTExpression::binary(operator, left, right);
@@ -62,7 +77,7 @@ impl Parser {
     }
 
     fn parse_binary_operator(&mut self) -> Option<ASTBinaryOperator> {
-        let token = self.consume()?;
+        let token = self.current()?;
         let kind = match token.kind {
             TokenKind::Plus =>{
                 Some(ASTBinaryOperatorKind::Plus)

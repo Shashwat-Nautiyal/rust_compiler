@@ -50,6 +50,9 @@ pub trait ASTVisitor {
             },
             ASTExpressionKind::Binary(expr) => {
                 self.visit_binary_expression(expr);
+            },
+            ASTExpressionKind::Parenthesized(expr)=> {
+                self.visit_parenthesized_expression(expr);
             }
 
         }
@@ -61,6 +64,10 @@ pub trait ASTVisitor {
         self.visit_expression(&expr.left);
         self.visit_expression(&expr.right);
 
+    }
+
+    fn visit_parenthesized_expression(&mut self, expr: &ASTParenthesizedExpression){
+        self.visit_expression(&expr.expression);
     }
 
 
@@ -105,6 +112,14 @@ impl ASTVisitor for ASTPrinter {
         self.visit_expression(&expr.right);
         self.indent -= LEVEL_INDENT;
     }
+
+    fn visit_parenthesized_expression(&mut self, expr: &ASTParenthesizedExpression) {
+        self.print_with_indent("Parenthesized Expression:");
+        self.indent += LEVEL_INDENT;
+        self.visit_expression(&expr.expression);
+        self.indent -= LEVEL_INDENT;
+
+    }
 }
 pub struct ASTStatement {
     kind : ASTStatementKind,
@@ -140,11 +155,16 @@ impl ASTExpression {
     pub fn binary(operator: ASTBinaryOperator, left: ASTExpression, right: ASTExpression) -> Self {
         Self { kind: ASTExpressionKind::Binary(ASTBinaryExpression{operator, left: Box::new(left), right: Box::new(right)}) }
     }
+
+    pub fn parenthesized(expr: ASTExpression) -> Self {
+        Self { kind: ASTExpressionKind::Parenthesized(ASTParenthesizedExpression { expression: Box::new(expr) }) }
+    }
 }
 
 pub enum ASTExpressionKind {
     Number(ASTNumberExpression),
     Binary(ASTBinaryExpression),
+    Parenthesized(ASTParenthesizedExpression),
 }
 
 pub struct ASTNumberExpression{
@@ -182,6 +202,10 @@ pub enum ASTBinaryOperatorKind{
     Minus,
     Asterisk,
     Slash,
+}
+
+pub struct ASTParenthesizedExpression{
+    expression: Box<ASTExpression>,
 }
 
 
