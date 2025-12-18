@@ -59,15 +59,17 @@ impl Parser {
         // this loop doesn't work when we no longer have a binary operator like '(', ')', etc.
         // therefore, no need for eof rather just end of binary operator
         while let Some(operator) = self.parse_binary_operator() {
-            self.consume();
             let operator_precedence = operator.precedence();
 
             // need to first evaluate the higher precedence
             if operator_precedence < precedence {
                 break;
             }
+
+            // 7 * 5 + 9 => lower precedence operator does not get consumed prematurely
+            self.consume();
             
-            let right = self.parse_binary_expression(operator_precedence+1)?;
+            let right = self.parse_binary_expression(operator_precedence)?;
 
             left = ASTExpression::binary(operator, left, right);
         }

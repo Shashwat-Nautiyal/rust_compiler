@@ -2,6 +2,7 @@ use crate::ast::lexer::Token;
 
 pub mod lexer;
 pub mod parser;
+pub mod evaluator;
 
 pub struct Ast {
     pub statements: Vec<ASTStatement>,
